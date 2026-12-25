@@ -128,7 +128,7 @@ export function renderLogin(appName) {
   api("GET", "/api/classes", undefined, { noRedirect: true }).then(r => {
     $("#rClass").innerHTML = '<option value="">Choose your class</option>' +
       r.classes.map(c => '<option value="' + c.id + '">' + UI.esc(c.name) + '</option>').join("");
-  }).catch(() => { $("#rClass").innerHTML = '<option value="">Classes couldn\'t load</option>'; });
+  }).catch(() => { $("#rClass").innerHTML = '<option value="">Classes could not load</option>'; });
   $("#loginForm").addEventListener("submit", async e => {
     e.preventDefault();
     const btn = $("button[type=submit]", e.target); btn.disabled = true;
