@@ -57,6 +57,41 @@ MENU = [
     ("Ice Cream Cup", "Desserts", 30, 1, "🍨", 1, 40, 0, "Vanilla, chocolate or strawberry"),
 ]
 
+MENU_IMAGES = {
+    "Idli (2 pcs) with Sambar": "/uploads/idli_sambar.jpg",
+    "Ghee Roast Dosa": "/uploads/ghee_roast_dosa.jpg",
+    "Masala Dosa": "/uploads/masala_dosa.jpg",
+    "Ven Pongal": "/uploads/ven_pongal.jpg",
+    "Poori Masala (2 pcs)": "/uploads/poori_masala.jpg",
+    "Medu Vada (2 pcs)": "/uploads/medu_vada.jpg",
+    "South Indian Veg Meals": "/uploads/south_indian_veg_meals.jpg",
+    "Veg Biryani with Raita": "/uploads/veg_biryani.jpg",
+    "Curd Rice": "/uploads/curd_rice.jpg",
+    "Lemon Rice": "/uploads/lemon_rice.jpg",
+    "Sambar Rice": "/uploads/sambar_rice.jpg",
+    "Egg Fried Rice": "/uploads/egg_fried_rice.jpg",
+    "Veg Samosa (2 pcs)": "/uploads/veg_samosa.jpg",
+    "Veg Puff": "/uploads/veg_puff.jpg?v=3",
+    "Egg Puff": "/uploads/egg_puff.jpg",
+    "Onion Bajji (4 pcs)": "/uploads/onion_bajji.jpg",
+    "Veg Sandwich": "/uploads/veg_sandwich.jpg?v=2",
+    "Masala Pori": "/uploads/masala_pori.jpg",
+    "Veg Fried Rice": "/uploads/veg_fried_rice.jpg",
+    "Gobi Manchurian": "/uploads/gobi_manchurian.jpg",
+    "Veg Hakka Noodles": "/uploads/veg_hakka_noodles.jpg?v=2",
+    "Paneer Kathi Roll": "/uploads/paneer_kathi_roll.jpg",
+    "Filter Coffee": "/uploads/filter_coffee.jpg",
+    "Masala Tea": "/uploads/masala_tea.jpg?v=3",
+    "Rose Milk": "/uploads/rose_milk.jpg?v=3",
+    "Badam Milk": "/uploads/badam_milk.jpg",
+    "Fresh Lime Juice": "/uploads/fresh_lime_juice.jpg?v=2",
+    "Buttermilk (Neer Mor)": "/uploads/buttermilk.jpg",
+    "Rava Kesari": "/uploads/rava_kesari.jpg",
+    "Gulab Jamun (2 pcs)": "/uploads/gulab_jamun.jpg",
+    "Fruit Bowl": "/uploads/fruit_bowl.jpg",
+    "Ice Cream Cup": "/uploads/ice_cream_cup.jpg?v=3",
+}
+
 BLOCKS = [("Main Block", 4), ("Science Block", 3), ("Commerce Block", 3), ("PG & Research Block", 3), ("Computer Science Block", 2)]
 
 # name, department, year, block, floor, room  (block/floor/room = the class's usual classroom)
@@ -115,9 +150,9 @@ def seed(path=None, history_days=21, rng_seed=7):
         db.execute("INSERT OR IGNORE INTO categories(name, icon, color, sort) VALUES (?,?,?,?)", (name, icon, color, i + 1))
     cats = {r["name"]: r["id"] for r in db.execute("SELECT id, name FROM categories")}
     for name, cat, price, veg, emoji, prep, stock, special, desc in MENU:
-        db.execute("INSERT INTO menu_items(category_id, name, description, price, is_veg, emoji, prep_minutes, stock, "
-                   "available, is_special, created_at) VALUES (?,?,?,?,?,?,?,?,1,?,?)",
-                   (cats[cat], name, desc, price, veg, emoji, prep, stock, special, created))
+        db.execute("INSERT INTO menu_items(category_id, name, description, price, is_veg, emoji, image, prep_minutes, stock, "
+                   "available, is_special, created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)",
+                   (cats[cat], name, desc, price, veg, emoji, MENU_IMAGES.get(name), prep, stock, special, created))
     for block, floors in BLOCKS:
         db.execute("INSERT OR IGNORE INTO locations(block, floors) VALUES (?,?)", (block, floors))
 
