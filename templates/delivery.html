@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Deliveries{% endblock %}
+{% block role_label %}Delivery{% endblock %}
+{% block topnav %}
+  <a href="#/active" data-nav="active">My deliveries</a>
+  <a href="#/done" data-nav="done">Delivered today</a>
+{% endblock %}
+{% block user_links %}{% if user.role == 'admin' %}<a href="/admin">📊 Admin panel</a><a href="/sales">🧾 Sales counter</a>{% endif %}{% endblock %}
+{% block content %}
+<main class="container" id="view" style="max-width:980px"><div class="loader"></div></main>
+<nav class="bottom-nav">
+  <a href="#/active" data-nav="active"><span class="ic">🛵</span>Deliveries</a>
+  <a href="#/done" data-nav="done"><span class="ic">✅</span>Delivered</a>
+</nav>
+<div class="footer">{{ college_name }} · College Canteen · Delivery</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/delivery.js?v=2"></script>{% endblock %}

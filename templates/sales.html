@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sales counter{% endblock %}
+{% block role_label %}Sales{% endblock %}
+{% block bar_style %}max-width:none{% endblock %}
+{% block top_actions %}
+  <label class="check" style="color:#fff;font-size:.8rem" title="Play a chime when a new order arrives"><span class="switch"><input type="checkbox" id="soundToggle" checked><span></span></span> Sound</label>
+{% endblock %}
+{% block user_links %}{% if user.role == 'admin' %}<a href="/admin">📊 Admin panel</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="shell">
+  <aside class="sidebar">
+    <a href="#/live" data-nav="live"><span class="ic">🔥</span>Live orders<span class="count hidden" id="liveCount">0</span></a>
+    <a href="#/today" data-nav="today"><span class="ic">📋</span>Today's orders</a>
+    <a href="#/menu" data-nav="menu"><span class="ic">🍲</span>Products &amp; stock</a>
+    <a href="#/prep" data-nav="prep"><span class="ic">👩‍🍳</span>Kitchen summary</a>
+    <div class="sect">Today</div>
+    <div class="small" style="padding:0 14px" id="sideStats"><div class="muted">Loading…</div></div>
+  </aside>
+  <main class="main" id="view"><div class="loader"></div></main>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/menu.js"></script><script src="/static/js/sales.js"></script>{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block role_label %}Admin{% endblock %}
+{% block bar_style %}max-width:none{% endblock %}
+{% block user_links %}<a href="/sales">🧾 Sales counter</a><a href="/delivery">🛵 Delivery view</a>{% endblock %}
+{% block content %}
+<div class="shell">
+  <aside class="sidebar">
+    <a href="#/dash" data-nav="dash"><span class="ic">📊</span>Dashboard</a>
+    <a href="#/orders" data-nav="orders"><span class="ic">🧾</span>Orders</a>
+    <div class="sect">Manage</div>
+    <a href="#/menu" data-nav="menu"><span class="ic">🍱</span>Menu &amp; categories</a>
+    <a href="#/classes" data-nav="classes"><span class="ic">🎓</span>Classes</a>
+    <a href="#/users" data-nav="users"><span class="ic">👥</span>Users &amp; roles</a>
+    <a href="#/settings" data-nav="settings"><span class="ic">⚙️</span>Settings</a>
+    <div class="sect">Other screens</div>
+    <a href="/sales"><span class="ic">🧾</span>Sales counter</a>
+    <a href="/delivery"><span class="ic">🛵</span>Delivery view</a>
+  </aside>
+  <main class="main" id="view"><div class="loader"></div></main>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/menu.js"></script><script src="/static/js/admin.js"></script>{% endblock %}

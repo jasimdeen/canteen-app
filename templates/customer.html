@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Order food{% endblock %}
+{% block role_label %}Customer{% endblock %}
+{% block topnav %}
+  <a href="#/menu" data-nav="menu">Menu</a>
+  <a href="#/orders" data-nav="orders">My orders</a>
+  <a href="#/profile" data-nav="profile">Profile</a>
+{% endblock %}
+{% block top_actions %}
+  <a class="icon-btn" href="#/cart" aria-label="Cart" style="color:#fff">🛒<span class="dot hidden" id="cartDot">0</span></a>
+{% endblock %}
+{% block user_links %}<a href="#/profile">👤 My profile</a><a href="#/orders">🧾 My orders</a>{% endblock %}
+{% block content %}
+<main class="container" id="view"><div class="loader"></div></main>
+<div class="cart-fab hidden" id="cartFab"><div><div class="bold" id="fabCount"></div><div class="tiny" style="opacity:.8" id="fabNote"></div></div><span class="go">View cart →</span></div>
+<nav class="bottom-nav">
+  <a href="#/menu" data-nav="menu"><span class="ic">🍽️</span>Menu</a>
+  <a href="#/cart" data-nav="cart"><span class="ic">🛒</span>Cart<span class="dot hidden" id="cartDot2">0</span></a>
+  <a href="#/orders" data-nav="orders"><span class="ic">🧾</span>Orders</a>
+  <a href="#/profile" data-nav="profile"><span class="ic">👤</span>Profile</a>
+</nav>
+<div class="footer">{{ college_name }} · College Canteen · Prices include GST</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/customer.js?v=3"></script>{% endblock %}

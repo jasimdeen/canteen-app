@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block topbar %}{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="auth-art">
+    <div>
+      <div class="brand"><img src="/static/img/logo.png?v=2" alt="{{ college_name }}"><div><div class="t1">{{ college_name }} · College Canteen</div></div></div>
+      <h1>Your canteen,<br><em>one tap away.</em></h1>
+      <p class="lead">Pre-order breakfast, lunch and snacks from your classroom. Pick it up at your time slot, or have it delivered to your class during the break.</p>
+      <div class="feature-list">
+        <div class="feature"><div class="fi">⏱️</div><div class="ft">Skip the queue</div><div class="fs">Order ahead and pick a time slot</div></div>
+        <div class="feature"><div class="fi">🏫</div><div class="ft">Classroom delivery</div><div class="fs">Block, floor, room and period</div></div>
+        <div class="feature"><div class="fi">📍</div><div class="ft">Live tracking</div><div class="fs">From kitchen to your desk</div></div>
+        <div class="feature"><div class="fi">📲</div><div class="ft">UPI or cash</div><div class="fs">Pay the way you like</div></div>
+      </div>
+    </div>
+    <div class="tiny" style="opacity:.75">Anna Nagar, Chennai · Affiliated to the University of Madras</div>
+    <span class="food-float" style="right:60px;top:120px">🥞</span>
+    <span class="food-float" style="right:150px;top:230px;animation-delay:-2s;font-size:2.4rem">☕</span>
+    <span class="food-float" style="right:40px;top:320px;animation-delay:-4s;font-size:2.6rem">🍛</span>
+  </section>
+
+  <section class="auth-form">
+    <div class="auth-box">
+      <h2 style="font-size:1.9rem;color:#dc2626">Welcome 👋</h2>
+      <p class="muted">Log in with your college email. New here? Create a customer account to start ordering.</p>
+      <div class="segmented" role="tablist">
+        <button class="active" data-tab="login">Log in</button>
+        <button data-tab="register">Create account</button>
+      </div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field"><label for="lEmail">College email</label><input class="input" id="lEmail" type="email" required placeholder="you@annaadarsh.edu.in"></div>
+        <div class="field"><label for="lPass">Password</label><input class="input" id="lPass" type="password" required placeholder="••••••"></div>
+        <button class="btn block lg" type="submit">Log in</button>
+      </form>
+
+      <form id="registerForm" class="hidden" autocomplete="on">
+        <div class="form-grid">
+          <div class="field full"><label>Full name</label><input class="input" name="name" required></div>
+          <div class="field"><label>College email</label><input class="input" name="email" type="email" required></div>
+          <div class="field"><label>Mobile number</label><input class="input" name="phone" inputmode="numeric" maxlength="10" required placeholder="10 digits"></div>
+          <div class="field"><label>Roll number</label><input class="input" name="roll_no" required></div>
+          <div class="field"><label>Class</label><select class="input" name="class_id" id="rClass" required><option value="">Loading classes…</option></select></div>
+          <div class="field full"><label>Password (min 6 characters)</label><input class="input" name="password" type="password" required minlength="6"></div>
+        </div>
+        <p class="tiny muted">Can't find your class? Ask the canteen office to add it.</p>
+        <button class="btn block lg saffron" type="submit">Create my account</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { $, $$, api, toast } = UI;
+  $$("[data-tab]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+    $("#loginForm").classList.toggle("hidden", b.dataset.tab !== "login");
+    $("#registerForm").classList.toggle("hidden", b.dataset.tab !== "register");
+  }));
+  api("GET", "/api/classes", undefined, { noRedirect: true }).then(r => {
+    $("#rClass").innerHTML = `<option value="">Choose your class</option>` +
+      r.classes.map(c => `<option value="${c.id}">${UI.esc(c.name)}</option>`).join("");
+  }).catch(() => { $("#rClass").innerHTML = `<option value="">Classes couldn't load</option>`; });
+  $("#loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("button[type=submit]", e.target); btn.disabled = true;
+    try {
+      const r = await api("POST", "/api/auth/login", { email: $("#lEmail").value, password: $("#lPass").value }, { noRedirect: true });
+      location.href = r.redirect;
+    } catch (err) { toast(err.message, "error"); btn.disabled = false; }
+  });
+  $("#registerForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("button[type=submit]", e.target); btn.disabled = true;
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    try { const r = await api("POST", "/api/auth/register", data, { noRedirect: true }); location.href = r.redirect; }
+    catch (err) { toast(err.message, "error"); btn.disabled = false; }
+  });
+})();
+</script>
+{% endblock %}
