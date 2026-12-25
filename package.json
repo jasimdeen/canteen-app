@@ -1,0 +1,13 @@
+{
+  "name": "canteen-app",
+  "private": true,
+  "description": "Anna Adarsh College for Women - College Canteen",
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1",
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1",
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1 -CheckOnly"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

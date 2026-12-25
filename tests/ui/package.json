@@ -1,0 +1,7 @@
+{
+  "name": "adarsh-bites-ui-test",
+  "private": true,
+  "description": "Drives the real screens in a simulated browser against a running server",
+  "scripts": { "test": "node ui_test.js http://127.0.0.1:5000" },
+  "dependencies": { "jsdom": "^24.0.0" }
+}
