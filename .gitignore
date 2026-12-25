@@ -5,4 +5,5 @@ __pycache__/
 data/
 static/uploads/*
 !static/uploads/.gitkeep
+!static/uploads/*.jpg
 tests/ui/node_modules/
