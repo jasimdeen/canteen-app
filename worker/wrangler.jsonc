@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adarsh-canteen",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "adarsh-canteen-db",
+      "database_id": "0a27cb55-8c30-4843-aa63-646a2d11cb80"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

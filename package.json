@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1",
     "start": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1",
-    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1 -CheckOnly"
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1 -CheckOnly",
+    "deploy": "npx --yes wrangler deploy --config worker/wrangler.jsonc"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
