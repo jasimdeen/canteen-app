@@ -587,43 +587,70 @@ export default {
 
       if (method === "GET" && path === "/api/staff/delivery-staff") {
         requireRole("sales", "admin");
+        const ph = ACTIVE_STATUSES.map(() => "?").join(",");
         const { results } = await db.prepare(
           `SELECT u.id, u.name, u.phone,
-                  (SELECT COUNT(*) FROM orders o WHERE o.delivery_staff_id=u.id AND o.status IN ('ready','out_for_delivery')) AS active_count
-           FROM users u WHERE u.role='delivery' AND u.active=1 ORDER BY active_count, u.name`
-        ).all();
-        return json({ staff: results || [] });
+                  (SELECT COUNT(*) FROM orders o WHERE o.delivery_staff_id=u.id AND o.status IN (${ph})) AS active_orders
+           FROM users u WHERE u.role='delivery' AND u.active=1 ORDER BY active_orders, u.name`
+        ).bind(...ACTIVE_STATUSES).all();
+        return json({ people: results || [] });
       }
 
       if ((m = path.match(/^\/api\/staff\/orders\/(\d+)\/assign$/)) && method === "POST") {
         requireRole("sales", "admin");
         const oid = parseInt(m[1], 10);
         const d = await readJson(request);
-        const did = parseInt(d.delivery_staff_id || "0", 10);
         const row = await db.prepare("SELECT * FROM orders WHERE id=?").bind(oid).first();
         if (!row) throw new ApiError("Order not found.", 404);
-        await db.prepare("UPDATE orders SET delivery_staff_id=?, updated_at=? WHERE id=?").bind(did, fmtTs(), oid).run();
-        await notify(db, did, `New delivery assigned: ${row.order_no}`, `${row.block || ""} ${row.room || ""}`, "#/active");
-        return json({ ok: true });
+        let did = d.delivery_staff_id;
+        if (!did || did === "auto") {
+          const ph = ACTIVE_STATUSES.map(() => "?").join(",");
+          const pick = await db.prepare(
+            `SELECT u.id FROM users u WHERE u.role='delivery' AND u.active=1
+             ORDER BY (SELECT COUNT(*) FROM orders o WHERE o.delivery_staff_id=u.id AND o.status IN (${ph})), u.id LIMIT 1`
+          ).bind(...ACTIVE_STATUSES).first();
+          if (!pick) throw new ApiError("No active delivery staff found.", 409);
+          did = pick.id;
+        } else {
+          did = parseInt(did, 10);
+        }
+        const person = await db.prepare("SELECT id, name FROM users WHERE id=? AND role='delivery' AND active=1").bind(did).first();
+        if (!person) throw new ApiError("Please choose an active delivery person.");
+        const ts = fmtTs();
+        await db.prepare("UPDATE orders SET delivery_staff_id=?, updated_at=? WHERE id=?").bind(person.id, ts, oid).run();
+        await db.prepare("INSERT INTO order_events(order_id, status, note, actor_id, created_at) VALUES (?,?,?,?,?)")
+          .bind(oid, row.status, `Assigned to ${person.name} for delivery`, user.id, ts).run();
+        await notify(db, person.id, `New delivery ${row.order_no}`, `${row.block || ""}, floor ${row.floor || ""}, room ${row.room || ""}`, "#/");
+        const updated = await db.prepare(
+          "SELECT o.*, u.name AS student_name, u.phone AS student_phone, d.name AS delivery_name FROM orders o JOIN users u ON u.id=o.student_id LEFT JOIN users d ON d.id=o.delivery_staff_id WHERE o.id=?"
+        ).bind(oid).first();
+        const [order] = await hydrateOrders(db, [updated], true);
+        return json({ order });
       }
 
       if (method === "GET" && path === "/api/staff/summary") {
         requireRole("sales", "admin");
         const t = todayStr();
-        const stats = await db.prepare(
-          `SELECT COUNT(*) AS orders,
-                  SUM(CASE WHEN status NOT IN ('cancelled','rejected') THEN total ELSE 0 END) AS revenue,
-                  SUM(CASE WHEN status IN ('placed','accepted','preparing','ready','out_for_delivery') THEN 1 ELSE 0 END) AS active
-           FROM orders WHERE substr(created_at,1,10)=?`
-        ).bind(t).first();
-        const prep = (await db.prepare(
-          `SELECT oi.name, oi.emoji, SUM(oi.qty) AS qty
+        const ph = ACTIVE_STATUSES.map(() => "?").join(",");
+        const todayOrders = (await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE substr(scheduled_for,1,10)=? AND status NOT IN ('cancelled','rejected')").bind(t).first())?.c || 0;
+        const todayRevenue = (await db.prepare("SELECT COALESCE(SUM(total),0) AS s FROM orders WHERE substr(scheduled_for,1,10)=? AND status IN ('delivered','completed')").bind(t).first())?.s || 0;
+        const active = (await db.prepare(`SELECT COUNT(*) AS c FROM orders WHERE status IN (${ph})`).bind(...ACTIVE_STATUSES).first())?.c || 0;
+        const pendingCash = (await db.prepare(`SELECT COALESCE(SUM(total),0) AS s FROM orders WHERE payment_method='cod' AND payment_status='pending' AND status IN (${ph})`).bind(...ACTIVE_STATUSES).first())?.s || 0;
+        const toPrepare = (await db.prepare(
+          `SELECT oi.name, oi.emoji, oi.is_veg, SUM(oi.qty) AS qty
            FROM order_items oi JOIN orders o ON o.id=oi.order_id
            WHERE o.status IN ('placed','accepted','preparing')
-           GROUP BY oi.name, oi.emoji ORDER BY qty DESC`
+           GROUP BY oi.name, oi.emoji, oi.is_veg ORDER BY qty DESC`
         ).all()).results || [];
-        const lowStock = (await db.prepare("SELECT id, name, stock, emoji FROM menu_items WHERE stock <= 10 ORDER BY stock ASC").all()).results || [];
-        return json({ today: stats || {}, prep, low_stock: lowStock });
+        const lowStock = (await db.prepare("SELECT id, name, stock, emoji FROM menu_items WHERE available=1 AND stock <= 5 ORDER BY stock ASC").all()).results || [];
+        return json({
+          today_orders: todayOrders,
+          today_revenue: todayRevenue,
+          active,
+          pending_cash: pendingCash,
+          to_prepare: toPrepare,
+          low_stock: lowStock,
+        });
       }
 
       if (method === "GET" && path === "/api/staff/menu") {
