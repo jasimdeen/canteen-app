@@ -696,6 +696,28 @@ export default {
         await db.prepare("DELETE FROM menu_items WHERE id=?").bind(parseInt(m[1], 10)).run();
         return json({ ok: true });
       }
+      if ((m = path.match(/^\/api\/staff\/menu\/(\d+)\/image$/)) && method === "POST") {
+        requireRole("admin");
+        const iid = parseInt(m[1], 10);
+        const ex = await db.prepare("SELECT id FROM menu_items WHERE id=?").bind(iid).first();
+        if (!ex) throw new ApiError("Item not found.", 404);
+        const fd = await request.formData();
+        const file = fd.get("image");
+        if (!file || typeof file === "string") throw new ApiError("Please choose an image file.");
+        const mime = file.type || "image/jpeg";
+        if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mime)) {
+          throw new ApiError("Image must be PNG, JPG, WEBP or GIF.");
+        }
+        const buf = new Uint8Array(await file.arrayBuffer());
+        if (buf.byteLength > 1500000) throw new ApiError("Image must be 1.5 MB or smaller.");
+        let bin = "";
+        for (let i = 0; i < buf.length; i += 0x8000) {
+          bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+        }
+        const dataUrl = `data:${mime};base64,${btoa(bin)}`;
+        await db.prepare("UPDATE menu_items SET image=? WHERE id=?").bind(dataUrl, iid).run();
+        return json({ ok: true, image: dataUrl });
+      }
 
       // Delivery
       if (method === "GET" && path === "/api/delivery/orders") {

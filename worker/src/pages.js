@@ -191,7 +191,7 @@ export function renderSales(appName, user) {
   </aside>
   <main class="main" id="view"><div class="loader"></div></main>
 </div>`,
-    scripts: `<script src="/static/js/menu.js"></script><script src="/static/js/sales.js"></script>`,
+    scripts: `<script src="/static/js/menu.js?v=2"></script><script src="/static/js/sales.js"></script>`,
   });
 }
 
@@ -236,6 +236,6 @@ export function renderAdmin(appName, user) {
   </aside>
   <main class="main" id="view"><div class="loader"></div></main>
 </div>`,
-    scripts: `<script src="/static/js/menu.js"></script><script src="/static/js/admin.js"></script>`,
+    scripts: `<script src="/static/js/menu.js?v=2"></script><script src="/static/js/admin.js"></script>`,
   });
 }

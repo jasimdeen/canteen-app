@@ -94,16 +94,36 @@
         <div class="field"><label>Price (₹)</label><input class="input" name="price" type="number" min="1" step="0.5" value="${esc(v.price)}"></div>
         <div class="field"><label>Prep time (minutes)</label><input class="input" name="prep_minutes" type="number" min="1" max="120" value="${esc(v.prep_minutes)}"></div>
         <div class="field"><label>Stock for today</label><input class="input" name="stock" type="number" min="0" value="${esc(v.stock)}"></div>
-        <div class="field"><label>Emoji (shown when there's no photo)</label><input class="input" name="emoji" value="${esc(v.emoji || "")}" maxlength="8"></div>
+        <div class="field"><label>Image</label>
+          <div class="row" style="gap:10px;align-items:center">
+            <div class="thumb" id="itemImgPrev" ${v.image ? picStyle(v, "#f6e9ef") : 'style="background:#f6e9ef"'}>${v.image ? "" : "📷"}</div>
+            <input class="input" type="file" id="itemImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="padding:6px 8px;flex:1;min-width:0">
+          </div>
+        </div>
         <div class="field"><label>Type</label><select class="input" name="is_veg"><option value="1" ${v.is_veg ? "selected" : ""}>Veg</option><option value="0" ${v.is_veg ? "" : "selected"}>Contains egg</option></select></div>
         <label class="check full"><input type="checkbox" name="is_special" ${v.is_special ? "checked" : ""}> Show as chef's special</label>
       </form>`,
+      onOpen: root => $("#itemImgFile", root).addEventListener("change", e => {
+        const f = e.target.files[0]; if (!f) return;
+        const url = URL.createObjectURL(f);
+        const p = $("#itemImgPrev", root);
+        p.style.backgroundImage = `url('${url}')`;
+        p.textContent = "";
+      }),
       actions: [{ label: "Cancel", cls: "outline" }, {
         label: it ? "Save changes" : "Add dish", onClick: async ({ root }) => {
           const f = $("#itemForm", root);
           const d = Object.fromEntries(new FormData(f).entries());
           d.is_special = f.querySelector("[name=is_special]").checked; d.is_veg = d.is_veg === "1";
-          if (it) await api("PUT", `/api/staff/menu/${it.id}`, d); else await api("POST", "/api/staff/menu", d);
+          d.emoji = v.emoji || "🍽️";
+          const imgFile = $("#itemImgFile", root).files[0];
+          const res = it ? await api("PUT", `/api/staff/menu/${it.id}`, d) : await api("POST", "/api/staff/menu", d);
+          const itemId = it ? it.id : (res.id || (res.item && res.item.id));
+          if (imgFile && itemId) {
+            const fd = new FormData();
+            fd.append("image", imgFile);
+            await api("POST", `/api/staff/menu/${itemId}/image`, fd);
+          }
           toast(it ? "Dish updated" : `${d.name} added to the menu`); done();
         }
       }]
