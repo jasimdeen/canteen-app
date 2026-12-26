@@ -175,14 +175,32 @@ async function readJson(req) {
   try { return await req.json(); } catch { return {}; }
 }
 
-async function getSlots(db, daysAhead = 2) {
+function fmt12h(hh, mm) {
+  const ampm = hh >= 12 ? "PM" : "AM";
+  const h12 = hh % 12 || 12;
+  return `${h12}:${pad(mm)} ${ampm}`;
+}
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function periodFor(hm, periods) {
+  const mins = hmToMin(hm);
+  for (const p of periods || []) {
+    if (hmToMin(p.start) <= mins && mins < hmToMin(p.end)) return p.name;
+  }
+  if (periods && periods.length && mins < hmToMin(periods[0].start)) return "Before classes";
+  return "After classes";
+}
+
+async function getSlots(db, extraLead = 0, daysAhead = 7) {
   const s = await getSettings(db);
   const slotMin = Math.max(5, parseInt(s.slot_minutes || "15", 10));
   const cap = Math.max(1, parseInt(s.slot_capacity || "15", 10));
   const openM = hmToMin(s.open_time || "08:30");
   const closeM = hmToMin(s.close_time || "16:30");
-  const lead = parseInt(s.min_lead_minutes || "15", 10);
+  const lead = Math.max(parseInt(s.min_lead_minutes || "15", 10), extraLead || 0);
   const workDays = new Set((s.working_days || "0,1,2,3,4,5").split(",").map(x => parseInt(x.trim(), 10)));
+  let periods = [];
+  try { periods = JSON.parse(s.periods || "[]"); } catch {}
   const cur = nowIst();
   const minEpoch = cur.getTime() + lead * 60000;
   const countsRes = await db.prepare(
@@ -191,29 +209,36 @@ async function getSlots(db, daysAhead = 2) {
   const counts = {};
   for (const r of countsRes.results || []) counts[r.scheduled_for] = r.cnt;
 
-  const days = [];
-  for (let d = 0; d < daysAhead; d++) {
+  const out = [];
+  let addedDays = 0;
+  for (let d = 0; d < 14 && addedDays < daysAhead; d++) {
     const dt = new Date(cur.getTime() + d * 86400000);
     const pyDay = (dt.getUTCDay() + 6) % 7; // Mon=0..Sun=6
     if (!workDays.has(pyDay)) continue;
     const dateStr = todayStr(dt);
-    const slots = [];
-    for (let m = openM; m < closeM; m += slotMin) {
+    const dayLabel = d === 0 ? "Today" : `${WEEKDAYS[dt.getUTCDay()]} ${pad(dt.getUTCDate())} ${MONTHS[dt.getUTCMonth()]}`;
+    let hasSlot = false;
+    for (let m = openM; m <= closeM; m += slotMin) {
       const hh = Math.floor(m / 60), mm = m % 60;
       const hm = `${pad(hh)}:${pad(mm)}`;
-      const full = `${dateStr} ${hm}:00`;
+      const fullVal = `${dateStr} ${hm}:00`;
       const slotMs = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), hh, mm, 0);
       if (d === 0 && slotMs < minEpoch) continue;
-      const used = counts[full] || 0;
+      const used = counts[fullVal] || 0;
       const left = Math.max(0, cap - used);
-      slots.push({ value: full, label: hm, left, full: left === 0 });
+      out.push({
+        value: fullVal,
+        day_label: dayLabel,
+        time: fmt12h(hh, mm),
+        period: periodFor(hm, periods),
+        left,
+        full: left === 0,
+      });
+      hasSlot = true;
     }
-    if (slots.length) {
-      const label = d === 0 ? "Today" : d === 1 ? "Tomorrow" : dateStr;
-      days.push({ date: dateStr, label, slots });
-    }
+    if (hasSlot) addedDays++;
   }
-  return days;
+  return { slots: out, canteen_open: s.canteen_open === "1" };
 }
 
 export default {
@@ -379,7 +404,14 @@ export default {
       }
 
       if (method === "GET" && path === "/api/slots") {
-        return json({ days: await getSlots(db, 2) });
+        const ids = (url.searchParams.get("items") || "").split(",").map(x => parseInt(x.trim(), 10)).filter(n => n > 0);
+        let extraLead = 0;
+        if (ids.length) {
+          const ph = ids.map(() => "?").join(",");
+          const r = await db.prepare(`SELECT MAX(prep_minutes) AS m FROM menu_items WHERE id IN (${ph})`).bind(...ids).first();
+          extraLead = r?.m || 0;
+        }
+        return json(await getSlots(db, extraLead, 7));
       }
 
       // Notifications
