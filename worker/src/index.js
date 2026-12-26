@@ -435,8 +435,11 @@ export default {
         const cart = Array.isArray(d.items) ? d.items : [];
         if (!cart.length) throw new ApiError("Your cart is empty.");
         const payMethod = d.payment_method === "upi" ? "upi" : "cod";
-        const sched = String(d.scheduled_for || "").trim();
+        const sched = String(d.slot || d.scheduled_for || "").trim();
         if (!sched) throw new ApiError("Please select a time slot.");
+        let periods = [];
+        try { periods = JSON.parse(s.periods || "[]"); } catch {}
+        const periodName = d.period || periodFor(sched.slice(11, 16), periods);
         const maxQty = parseInt(s.max_qty_per_item || "10", 10);
 
         let subtotal = 0;
@@ -465,7 +468,7 @@ export default {
            VALUES (?,?,?,?,?,?,?,?,?,?,'placed',?,?,?,?,?,?,?,?,?)`
         ).bind(
           orderNo, user.id, orderType, sched,
-          d.block || null, d.floor ?? null, d.room || null, d.period || null,
+          d.block || null, d.floor ?? null, d.room || null, periodName,
           user.class_name || null, String(d.instructions || "").slice(0, 200),
           payMethod, payStatus, upiRef, subtotal, fee, total, otp, ts, ts
         ).run();
